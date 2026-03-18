@@ -1,5 +1,5 @@
 import { usePriceStore } from '../store/usePriceStore';
-import { Weight, Calculator, Info, CheckCircle2 } from 'lucide-react';
+import { Calculator, Info, CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 const PURITY_OPTIONS = [
@@ -82,7 +82,7 @@ export const Ankaufsrechner = () => {
           </div>
           <p className="text-[11px] text-gray-400 leading-relaxed mt-6 flex items-start gap-2 bg-gray-50 p-4 rounded-xl border border-gray-100">
             <Info size={14} className="min-w-[14px] mt-0.5 text-gold" />
-            Echtzeit-Kurse von KITCO. Sicherer Ankauf von Altgold, Schmuck ve Barren.
+            Echtzeit-Kurse von KITCO. Sicherer Ankauf von Altgold, Schmuck und Barren.
           </p>
         </div>
       </div>
