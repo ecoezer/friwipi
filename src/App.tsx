@@ -162,7 +162,7 @@ function App() {
                 <span className="text-lg font-bold font-outfit tracking-tight text-gray-900">FRIWIPI</span>
               </div>
               <p className="text-sm text-gray-400 leading-relaxed font-medium">
-                Sicherer Partner für Edelmetall-Ankauf. <br />Expertise seit over 10 Jahren.
+                Sicherer Partner für Edelmetall-Ankauf. <br />Expertise seit über 10 Jahren.
               </p>
             </div>
             
