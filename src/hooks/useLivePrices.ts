@@ -1,53 +1,88 @@
 import { useEffect, useRef } from 'react';
 import axios from 'axios';
-import { usePriceStore } from '../store/usePriceStore';
+import { usePriceStore, type MetalPrices } from '../store/usePriceStore';
 
 const PRICE_API = 'https://api.gold-api.com/price';
 const CURRENCY_API = 'https://api.frankfurter.app/latest?from=USD&to=EUR';
 
+const METALS = ['XAU', 'XAG', 'XPT', 'XPD'] as const;
+const METAL_MAP: Record<typeof METALS[number], keyof MetalPrices> = {
+  XAU: 'gold',
+  XAG: 'silver',
+  XPT: 'platinum',
+  XPD: 'palladium',
+};
+
+/** Refresh interval in ms (30 seconds) */
+const REFRESH_INTERVAL = 30_000;
+
 export const useLivePrices = () => {
-  const { setPrices, setIsLoading } = usePriceStore();
+  const { setPrices, setExchangeRate, setIsLoading, setError } = usePriceStore();
   const intervalRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
 
   const fetchPrices = async () => {
     setIsLoading(true);
     try {
-      // 1. Get current exchange rate (USD to EUR)
-      const currencyResponse = await axios.get(CURRENCY_API);
-      const usdToEur = currencyResponse.data.rates.EUR || 0.86;
+      // 1. Fetch exchange rate (USD → EUR)
+      const currencyRes = await axios.get(CURRENCY_API, { timeout: 8000 });
+      const usdToEur = currencyRes.data?.rates?.EUR ?? 0.92;
 
-      // 2. Fetch metal prices (USD)
-      const [goldRes, silverRes, palladiumRes, platinumRes] = await Promise.all([
-        axios.get(`${PRICE_API}/XAU`),
-        axios.get(`${PRICE_API}/XAG`),
-        axios.get(`${PRICE_API}/XPD`),
-        axios.get(`${PRICE_API}/XPT`),
-      ]);
+      if (isMountedRef.current) {
+        setExchangeRate(usdToEur);
+      }
 
-      // 3. Convert and set in store
-      setPrices({
-        gold: (goldRes.data.price || 0) * usdToEur,
-        silver: (silverRes.data.price || 0) * usdToEur,
-        palladium: (palladiumRes.data.price || 0) * usdToEur,
-        platinum: (platinumRes.data.price || 0) * usdToEur,
+      // 2. Fetch all metal prices in parallel (prices in USD per troy ounce)
+      const responses = await Promise.all(
+        METALS.map((symbol) =>
+          axios.get(`${PRICE_API}/${symbol}`, { timeout: 8000 }).catch(() => null)
+        )
+      );
+
+      if (!isMountedRef.current) return;
+
+      // 3. Build price object
+      const newPrices: MetalPrices = {
+        gold: 0,
+        silver: 0,
+        platinum: 0,
+        palladium: 0,
+      };
+
+      responses.forEach((res, i) => {
+        const metal = METAL_MAP[METALS[i]];
+        if (res?.data?.price) {
+          newPrices[metal] = res.data.price;
+        }
       });
-    } catch (error) {
-        console.error('Failed to fetch real-time prices:', error);
-        // Fallback or leave existing values
+
+      // Only update if we got at least gold price
+      if (newPrices.gold > 0) {
+        setPrices(newPrices);
+      }
+    } catch (err) {
+      console.error('Price fetch failed:', err);
+      if (isMountedRef.current) {
+        setError('Preisdaten konnten nicht geladen werden.');
+      }
     } finally {
+      if (isMountedRef.current) {
         setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     fetchPrices();
-    
-    // Refresh every 30 seconds
-    intervalRef.current = window.setInterval(fetchPrices, 30000);
-    
+
+    intervalRef.current = window.setInterval(fetchPrices, REFRESH_INTERVAL);
+
     return () => {
-        if (intervalRef.current) clearInterval(intervalRef.current);
+      isMountedRef.current = false;
+      if (intervalRef.current) clearInterval(intervalRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { fetchPrices };

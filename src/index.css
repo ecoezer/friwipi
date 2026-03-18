@@ -3,32 +3,67 @@
 @tailwind utilities;
 
 @layer base {
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     background-color: #FAFAFA;
-    color: #1A1A1A;
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    color: #111111;
+    font-family: 'Inter', system-ui, sans-serif;
     background-image: 
-      radial-gradient(at 0% 0%, rgba(212, 175, 55, 0.03) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(184, 134, 11, 0.03) 0px, transparent 50%);
+      radial-gradient(ellipse at 0% 0%, rgba(212, 175, 55, 0.08) 0px, transparent 50%),
+      radial-gradient(ellipse at 100% 50%, rgba(184, 134, 11, 0.06) 0px, transparent 50%),
+      radial-gradient(ellipse at 50% 100%, rgba(212, 175, 55, 0.07) 0px, transparent 50%);
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: rgba(212, 175, 55, 0.15);
+    color: #111;
   }
 }
 
 @layer components {
   .glass-card {
     background-color: #FFFFFF;
-    border: 1px solid #E5E7EB;
-    border-radius: 1.5rem;
-    box-shadow: 0 4px 20px -5px rgba(0,0,0,0.05);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 1rem;
   }
-  
-  .premium-gradient {
-    background-image: linear-gradient(to bottom right, #D4AF37, #F7E0A3, #B8860B);
-  }
-  
-  .text-gold {
-    background-image: linear-gradient(to right, #B8860B, #D4AF37, #B8860B);
+
+  .gold-gradient-text {
+    background-image: linear-gradient(135deg, #B8860B, #D4AF37, #C5941A);
+    -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+  }
+
+  .fade-in {
+    animation: fadeIn 0.6s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Hide scrollbar for tickers */
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Ticker marquee animation */
+  @keyframes ticker {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-33.333%); }
+  }
+
+  .animate-ticker {
+    animation: ticker 30s linear infinite;
+    will-change: transform;
+  }
+
+  .animate-ticker:hover {
+    animation-play-state: paused;
   }
 }

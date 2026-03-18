@@ -1,45 +1,84 @@
 import { usePriceStore } from '../store/usePriceStore';
-import { TrendingUp, TrendingDown, Clock, Activity } from 'lucide-react';
+import { TrendingUp, TrendingDown, Activity } from 'lucide-react';
 
-const PriceItem = ({ label, value, prevValue }: { label: string, value: number, prevValue: number }) => {
-  const diff = value - prevValue;
+const METALS = [
+  { key: 'gold' as const, label: 'Gold', symbol: 'XAU' },
+  { key: 'silver' as const, label: 'Silber', symbol: 'XAG' },
+  { key: 'platinum' as const, label: 'Platin', symbol: 'XPT' },
+  { key: 'palladium' as const, label: 'Palladium', symbol: 'XPD' },
+];
+
+const TickerItem = ({ label, price, prevPrice, hasLoaded }: {
+  label: string;
+  price: number;
+  prevPrice: number;
+  hasLoaded: boolean;
+}) => {
+  const diff = price - prevPrice;
   const isUp = diff >= 0;
+  const pct = prevPrice !== 0 ? (diff / prevPrice) * 100 : 0;
 
   return (
-    <div className="flex items-center space-x-4 px-6 py-2.5 border-r border-gray-100 last:border-r-0 hover:bg-gray-50 transition-colors cursor-default">
-      <span className="text-gray-400 text-[10px] font-bold uppercase tracking-wider">{label}</span>
-      <span className="text-xs font-bold tabular-nums text-gray-900">€{value.toFixed(2)}</span>
-      <div className={`flex items-center space-x-1 text-[10px] font-bold ${isUp ? 'text-emerald-500' : 'text-rose-500'}`}>
-        {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-        <span>{Math.abs(diff).toFixed(2)}</span>
-      </div>
+    <div className="flex items-center gap-4 px-8 whitespace-nowrap">
+      <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{label}</span>
+      <span className="text-sm font-bold tabular-nums text-white">
+        {hasLoaded ? `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '–'}
+      </span>
+      {hasLoaded && (
+        <div className={`flex items-center gap-1 text-xs font-semibold tabular-nums ${isUp ? 'text-emerald-400' : 'text-red-400'}`}>
+          {isUp ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+          <span>{isUp ? '+' : ''}{diff.toFixed(2)}</span>
+          <span className="opacity-60">({isUp ? '+' : ''}{pct.toFixed(2)}%)</span>
+        </div>
+      )}
     </div>
   );
 };
 
 export const PriceTicker = () => {
-  const { prices, isLoading } = usePriceStore();
+  const { prices, previousPrices, lastUpdated, isLoading, hasLoaded } = usePriceStore();
+
+  // Build the ticker content (rendered twice for seamless loop)
+  const tickerContent = (
+    <>
+      {METALS.map(({ key, label }) => (
+        <TickerItem
+          key={key}
+          label={label}
+          price={prices[key]}
+          prevPrice={previousPrices[key]}
+          hasLoaded={hasLoaded}
+        />
+      ))}
+      {/* Separator */}
+      <div className="flex items-center gap-2 px-6 text-xs text-neutral-500">
+        <span className="tabular-nums">{lastUpdated}</span>
+        {isLoading && <span className="w-1.5 h-1.5 bg-gold rounded-full animate-ping" />}
+      </div>
+    </>
+  );
 
   return (
-    <div className="w-full bg-white border-b border-gray-100 overflow-x-auto whitespace-nowrap scrollbar-hide">
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between">
-        <div className="flex items-center">
-          <div className="px-4 py-2.5 bg-gold/5 text-gold border-r border-gray-100 flex items-center space-x-2">
-            <Activity size={14} className="animate-pulse" />
-            <span className="text-[9px] uppercase font-bold tracking-[2px]">LIVE</span>
-          </div>
-          <PriceItem label="Gold" value={prices.gold} prevValue={2145.20} />
-          <PriceItem label="Silver" value={prices.silver} prevValue={24.28} />
-          <PriceItem label="Palladium" value={prices.palladium} prevValue={982.50} />
-          <PriceItem label="Platinum" value={prices.platinum} prevValue={891.00} />
-        </div>
-        
-        <div className="hidden md:flex items-center px-6 space-x-2 text-[9px] font-bold text-gray-400 uppercase tracking-widest">
-          <Clock size={12} />
-          <span>Sync: {prices.lastUpdated}</span>
-          {isLoading && <span className="ml-2 w-1.5 h-1.5 bg-gold rounded-full animate-ping" />}
+    <div className="w-full bg-neutral-900 overflow-hidden relative">
+      {/* Live badge - fixed left */}
+      <div className="absolute left-0 top-0 bottom-0 z-10 flex items-center px-5 bg-gradient-to-r from-neutral-900 via-neutral-900 to-transparent pr-10">
+        <div className="flex items-center gap-2">
+          <Activity size={13} className="text-gold animate-pulse" />
+          <span className="text-xs font-bold uppercase tracking-[2px] text-gold">Live</span>
         </div>
       </div>
+
+      {/* Scrolling ticker */}
+      <div className="flex items-center py-3.5 ticker-scroll">
+        <div className="flex items-center animate-ticker">
+          {tickerContent}
+          {tickerContent}
+          {tickerContent}
+        </div>
+      </div>
+
+      {/* Fade edge right */}
+      <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-neutral-900 to-transparent z-10 pointer-events-none" />
     </div>
   );
 };
